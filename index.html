@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Video Production Pipeline</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f8f7f4;
+    color: #1a1a18;
+    padding: 32px 16px 48px;
+    min-height: 100vh;
+  }
+
+  .container { max-width: 720px; margin: 0 auto; }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #1a1a18;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #888780;
+    margin-bottom: 28px;
+  }
+
+  .phase-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: #888780;
+    margin: 24px 0 8px 4px;
+  }
+  .phase-label:first-of-type { margin-top: 0; }
+
+  .stage {
+    border-radius: 10px;
+    margin-bottom: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(0,0,0,0.08);
+    cursor: pointer;
+    transition: box-shadow .15s, transform .1s;
+    background: #fff;
+  }
+  .stage:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); transform: translateY(-1px); }
+
+  .stage-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    user-select: none;
+  }
+  .badge {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+    flex-shrink: 0;
+    color: #fff;
+  }
+  .stage-info { flex: 1; min-width: 0; }
+  .stage-title {
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .stage-sub { font-size: 12px; margin-top: 2px; }
+  .new-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 2px 6px;
+    vertical-align: middle;
+    background: #FFF3CD;
+    color: #854F0B;
+    border: 1px solid #EF9F27;
+  }
+  .chevron {
+    font-size: 11px;
+    color: #888780;
+    transition: transform .2s;
+    flex-shrink: 0;
+  }
+  .stage.open .chevron { transform: rotate(180deg); }
+
+  .stage-body {
+    display: none;
+    padding: 0 16px 14px;
+    border-top: 1px solid rgba(0,0,0,0.06);
+  }
+  .stage.open .stage-body { display: block; }
+
+  .detail-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .detail-box {
+    flex: 1;
+    min-width: 180px;
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #f8f7f4;
+    border: 1px solid rgba(0,0,0,0.06);
+  }
+  .detail-box-title {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #888780;
+    margin-bottom: 7px;
+  }
+  .detail-box ul { list-style: none; }
+  .detail-box ul li {
+    font-size: 12px;
+    color: #444441;
+    padding: 3px 0 3px 12px;
+    position: relative;
+    line-height: 1.4;
+  }
+  .detail-box ul li::before {
+    content: "·";
+    position: absolute;
+    left: 0;
+    color: #B4B2A9;
+    font-weight: 700;
+  }
+
+  .arrow-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 20px;
+    color: #B4B2A9;
+    font-size: 18px;
+  }
+
+  .loop-note {
+    margin-top: 20px;
+    border-radius: 10px;
+    border: 1.5px dashed #B4B2A9;
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: #fff;
+  }
+  .loop-icon { font-size: 20px; color: #888780; flex-shrink: 0; margin-top: 1px; }
+  .loop-note p { font-size: 13px; color: #5F5E5A; line-height: 1.6; }
+  .loop-note strong { color: #1a1a18; }
+
+  .footer {
+    margin-top: 32px;
+    text-align: center;
+    font-size: 11px;
+    color: #B4B2A9;
+  }
+
+  /* Color themes */
+  .p-purple .stage-head { background: #EEEDFE; }
+  .p-purple .badge { background: #534AB7; }
+  .p-purple .stage-title { color: #3C3489; }
+  .p-purple .stage-sub { color: #534AB7; }
+
+  .p-blue .stage-head { background: #E6F1FB; }
+  .p-blue .badge { background: #185FA5; }
+  .p-blue .stage-title { color: #0C447C; }
+  .p-blue .stage-sub { color: #185FA5; }
+
+  .p-teal .stage-head { background: #E1F5EE; }
+  .p-teal .badge { background: #0F6E56; }
+  .p-teal .stage-title { color: #085041; }
+  .p-teal .stage-sub { color: #0F6E56; }
+
+  .p-coral .stage-head { background: #FAECE7; }
+  .p-coral .badge { background: #993C1D; }
+  .p-coral .stage-title { color: #712B13; }
+  .p-coral .stage-sub { color: #993C1D; }
+
+  .p-amber .stage-head { background: #FAEEDA; }
+  .p-amber .badge { background: #854F0B; }
+  .p-amber .stage-title { color: #633806; }
+  .p-amber .stage-sub { color: #854F0B; }
+
+  .p-green .stage-head { background: #EAF3DE; }
+  .p-green .badge { background: #3B6D11; }
+  .p-green .stage-title { color: #27500A; }
+  .p-green .stage-sub { color: #3B6D11; }
+
+  .p-pink .stage-head { background: #FBEAF0; }
+  .p-pink .badge { background: #993556; }
+  .p-pink .stage-title { color: #72243E; }
+  .p-pink .stage-sub { color: #993556; }
+
+  .p-gray .stage-head { background: #F1EFE8; }
+  .p-gray .badge { background: #5F5E5A; }
+  .p-gray .stage-title { color: #444441; }
+  .p-gray .stage-sub { color: #5F5E5A; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>YouTube video production pipeline</h1>
+  <p class="subtitle">13-stage end-to-end workflow with AI tools · Click any stage to expand</p>
+
+  <!-- PRE-PRODUCTION -->
+  <div class="phase-label">Pre-production</div>
+
+  <div class="stage p-purple" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">1</div>
+      <div class="stage-info">
+        <div class="stage-title">Idea generation &amp; validation</div>
+        <div class="stage-sub">Niche · trend research · audience gaps · search demand</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Identify niche &amp; audience persona</li><li>Analyse search demand &amp; trends</li><li>Study competitor content gaps</li><li>Validate idea with community polls</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>Claude / ChatGPT – brainstorm</li><li>Google Trends</li><li>Exploding Topics</li><li>vidIQ / TubeBuddy</li><li>AnswerThePublic</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <div class="stage p-purple" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">2</div>
+      <div class="stage-info">
+        <div class="stage-title">Pre-production planning <span class="new-badge">new</span></div>
+        <div class="stage-sub">Channel strategy · content calendar · competitor analysis</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Define channel content pillars</li><li>Build 30/90-day content calendar</li><li>Deep competitor benchmarking</li><li>Plan shoot schedule &amp; resources</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>Notion AI – calendar &amp; planning</li><li>Claude – strategy documents</li><li>Airtable AI – content database</li><li>SparkToro – audience research</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <div class="stage p-blue" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">3</div>
+      <div class="stage-info">
+        <div class="stage-title">Scripting &amp; research</div>
+        <div class="stage-sub">Hook · outline · body · CTA · SEO keywords</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Write attention-grabbing hook</li><li>Outline (scripted vs outlined path)</li><li>Fact-check &amp; source research</li><li>Embed SEO keywords naturally</li><li>Write CTA &amp; end-screen prompts</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>Claude / ChatGPT – drafting</li><li>Perplexity AI – research</li><li>Jasper – long-form copy</li><li>Hemingway – readability</li><li>Surfer SEO – keyword density</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <!-- PRODUCTION -->
+  <div class="phase-label">Production</div>
+
+  <div class="stage p-teal" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">4</div>
+      <div class="stage-info">
+        <div class="stage-title">Filming &amp; recording <span class="new-badge">new</span></div>
+        <div class="stage-sub">Camera · lighting · screen capture · teleprompter</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Camera / lighting setup</li><li>Screen recording or facecam</li><li>Teleprompter delivery</li><li>Multiple takes &amp; coverage</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>Teleprompter AI – scrolling script</li><li>NVIDIA Broadcast – bg removal</li><li>OBS (AI noise suppression)</li><li>Loom – async screen recording</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <div class="stage p-teal" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">5</div>
+      <div class="stage-info">
+        <div class="stage-title">Audio production</div>
+        <div class="stage-sub">Voiceover · music · SFX · noise removal · mixing</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Record or generate voiceover</li><li>Source background music &amp; SFX</li><li>Noise removal &amp; EQ</li><li>Mix &amp; master to –14 LUFS</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>ElevenLabs / Murf – AI voice</li><li>Adobe Podcast – enhance audio</li><li>Suno / Udio – AI music</li><li>Descript – transcript editing</li><li>Auphonic – auto mastering</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <div class="stage p-coral" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">6</div>
+      <div class="stage-info">
+        <div class="stage-title">Visuals, graphics &amp; thumbnails</div>
+        <div class="stage-sub">B-roll · motion graphics · AI video · thumbnail A/B</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Source or generate B-roll footage</li><li>Create motion graphics &amp; lower thirds</li><li>Design 3–5 thumbnail variants</li><li>A/B test thumbnails pre-upload</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>Midjourney / DALL·E – images</li><li>Runway / Pika – AI video clips</li><li>Canva AI – thumbnail design</li><li>Adobe Firefly – graphics</li><li>ThumbnailTest.com – A/B test</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <!-- POST-PRODUCTION -->
+  <div class="phase-label">Post-production</div>
+
+  <div class="stage p-amber" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">7</div>
+      <div class="stage-info">
+        <div class="stage-title">Video editing</div>
+        <div class="stage-sub">Cut · colour grade · pacing · B-roll sync · transitions</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Rough cut &amp; structure</li><li>B-roll sync &amp; graphics placement</li><li>Colour grading &amp; LUT application</li><li>Pacing, music timing &amp; SFX</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>Descript – transcript-based editing</li><li>CapCut AI – auto-edit &amp; effects</li><li>Adobe Premiere Sensei</li><li>DaVinci Resolve AI colour</li><li>Wisecut – silence auto-removal</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <div class="stage p-amber" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">8</div>
+      <div class="stage-info">
+        <div class="stage-title">Review &amp; quality check <span class="new-badge">new</span></div>
+        <div class="stage-sub">Self-review · peer feedback · content scoring</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Watch-through at 1× speed</li><li>Check pacing &amp; hook strength</li><li>Peer or community review</li><li>Brand consistency check</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>Claude – script &amp; hook critique</li><li>ChatGPT – engagement scoring</li><li>Wisecut – retention prediction</li><li>Frame.io AI – team review</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <div class="stage p-green" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">9</div>
+      <div class="stage-info">
+        <div class="stage-title">Subtitles &amp; captions</div>
+        <div class="stage-sub">Auto-transcribe · translations · styled captions</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Auto-generate transcription</li><li>Correct errors &amp; add punctuation</li><li>Style captions for shorts/reels</li><li>Translate into target languages</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>Whisper (OpenAI) – transcription</li><li>Descript – inline caption editor</li><li>Kapwing – styled captions</li><li>Rev AI – multi-language</li><li>YouTube auto-captions</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <!-- UPLOAD & DISTRIBUTION -->
+  <div class="phase-label">Upload &amp; distribution</div>
+
+  <div class="stage p-pink" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">10</div>
+      <div class="stage-info">
+        <div class="stage-title">Upload &amp; SEO optimisation</div>
+        <div class="stage-sub">Title · description · tags · chapters · cards</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Write SEO-optimised title</li><li>Craft keyword-rich description</li><li>Add chapters &amp; timestamps</li><li>Set end screens, cards &amp; playlist</li><li>Schedule optimal publish time</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>TubeBuddy – tag suggestions</li><li>vidIQ – SEO scoring</li><li>Claude – description writing</li><li>Morningfame – timing insights</li><li>Pictory – chapter generation</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <div class="stage p-pink" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">11</div>
+      <div class="stage-info">
+        <div class="stage-title">Community &amp; promotion <span class="new-badge">new</span></div>
+        <div class="stage-sub">Shorts · Reels · newsletters · community posts</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Repurpose clips for Shorts/TikTok/Reels</li><li>Write community post &amp; email blast</li><li>Cross-post to social channels</li><li>Reply to early comments</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>Opus Clip – AI clip selection</li><li>Buffer / Metricool – scheduling</li><li>Claude – captions &amp; newsletters</li><li>Beehiiv AI – email campaigns</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <div class="stage p-green" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">12</div>
+      <div class="stage-info">
+        <div class="stage-title">Monetisation strategy <span class="new-badge">new</span></div>
+        <div class="stage-sub">Sponsorships · memberships · merch · affiliates</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Source &amp; negotiate brand deals</li><li>Write natural sponsor reads</li><li>Set up memberships &amp; merch</li><li>Embed affiliate links</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>Grapevine / AspireIQ – brand deals</li><li>Claude – sponsor read scripts</li><li>Printful AI – merch design</li><li>Impact – affiliate tracking</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">&#8595;</div>
+
+  <!-- GROWTH LOOP -->
+  <div class="phase-label">Growth loop</div>
+
+  <div class="stage p-gray" onclick="toggle(this)">
+    <div class="stage-head">
+      <div class="badge">13</div>
+      <div class="stage-info">
+        <div class="stage-title">Analytics &amp; iteration</div>
+        <div class="stage-sub">CTR · watch time · retention · growth insights</div>
+      </div>
+      <div class="chevron">&#9660;</div>
+    </div>
+    <div class="stage-body">
+      <div class="detail-row">
+        <div class="detail-box"><div class="detail-box-title">Key activities</div><ul><li>Track CTR, AVD &amp; retention curve</li><li>Identify drop-off points</li><li>Compare against channel benchmarks</li><li>Feed insights into next idea cycle</li></ul></div>
+        <div class="detail-box"><div class="detail-box-title">AI tools</div><ul><li>YouTube Studio Analytics</li><li>TubeBuddy / vidIQ</li><li>Sprout Social – social analytics</li><li>Brandwatch – sentiment</li><li>Claude – insight summaries</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loop-note">
+    <div class="loop-icon">&#8635;</div>
+    <p>Analytics feeds back into <strong>Stage 1</strong> — retention curves reveal which topics &amp; hooks resonate, informing the next idea cycle. This is what separates systematic channels from one-hit videos.</p>
+  </div>
+
+  <div class="footer">YouTube Production Pipeline · Built with Claude · click stages to expand</div>
+
+</div>
+
+<script>
+  function toggle(el) { el.classList.toggle('open'); }
+</script>
+</body>
+</html>
